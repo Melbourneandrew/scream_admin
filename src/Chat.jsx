@@ -7,6 +7,7 @@ export default function Chat() {
   const [systemMessage, setSystemMessage] = useState('You are a conversational agent that speaks to the user in a casual manner. Be concise yet engaging with your replies. Be playful at times when appropriate.');
   const [userMessage, setUserMessage] = useState("Let's talk about something interesting");
   const [response, setResponse] = useState('');
+  const [messages, setMessages] = useState([]);
 
   const handleLogin = async (e) => {
     e.preventDefault();
@@ -35,6 +36,9 @@ export default function Chat() {
     e.preventDefault();
     setResponse('Loading...');
 
+    const updatedMessages = [...messages, { role: 'user', parts: [{ text: userMessage }] }];
+    setMessages(updatedMessages);
+
     const chatRequest = {
       system_instruction: {
         parts: {
@@ -42,13 +46,7 @@ export default function Chat() {
         },
       },
       contents: [
-        {
-          parts: [
-            {
-              text: userMessage,
-            },
-          ],
-        },
+        ...updatedMessages,
       ],
       generationConfig: {
         temperature: 0.7,
@@ -83,6 +81,9 @@ export default function Chat() {
         result += decoder.decode(value, { stream: true });
         setResponse(result);
       }
+
+      setMessages([...updatedMessages, { role: 'model', parts: [{ text: result }] }]);
+      setUserMessage('');
     } catch (error) {
       setResponse(`Error: ${error.message}`);
     }
@@ -169,6 +170,19 @@ export default function Chat() {
         <div className="mt-4">
           <h3 className="text-xl font-semibold mb-2">Response:</h3>
           <div className="bg-gray-100 p-4 rounded-lg" dangerouslySetInnerHTML={{ __html: response }}></div>
+        </div>
+        
+        {/* New message history section */}
+        <div className="mt-8">
+          <h3 className="text-xl font-semibold mb-4">Message History:</h3>
+          <div className="space-y-4">
+            {messages.map((message, index) => (
+              <div key={index} className={`p-4 rounded-lg ${message.role === 'user' ? 'bg-blue-100' : 'bg-green-100'}`}>
+                <p className="font-semibold mb-2">{message.role === 'user' ? 'User' : 'AI'}:</p>
+                <p>{message.parts[0].text}</p>
+              </div>
+            ))}
+          </div>
         </div>
       </div>
     </div>
